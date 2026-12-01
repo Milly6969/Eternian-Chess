@@ -650,6 +650,13 @@
 
 /* Engine calibration laboratory */
 .cal-lab{max-width:780px}.cal-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.cal-fields label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:#c5d6e2}.cal-fields select{min-width:0;width:100%;color:#f8f0d8;background:#142b43;border:1px solid #71879e;padding:10px;border-radius:9px;font-size:13px}.cal-buttons{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}.cal-live{background:#0b2033;border:1px solid #5b8097;border-radius:10px;padding:12px;color:#ffe2a3;font-weight:700;min-height:45px}.cal-results{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cal-results>div{border:1px solid #5c7687;background:#172e43;border-radius:10px;padding:12px;text-align:center}.cal-results b{display:block;color:#ffdf93;font-size:26px}.cal-results span{font-size:11px;color:#baccd8}.cal-table-wrap{overflow:auto;max-height:310px}.cal-table-wrap .record-table{min-width:430px}@media(max-width:520px){.cal-fields{grid-template-columns:1fr}.cal-fields select{min-height:42px}.cal-buttons .btn{font-size:12px}}
+
+/* Langschwert-inspired Eternian Chess movement: elevated glide and gentle landing. */
+.et-motion-piece{position:fixed!important;display:block!important;z-index:10040!important;pointer-events:none!important;object-fit:contain;user-select:none;-webkit-user-select:none;will-change:transform,opacity;filter:drop-shadow(0 11px 7px #100d1baa)}
+.et-motion-captured{position:fixed!important;z-index:10039!important;pointer-events:none!important;object-fit:contain;will-change:transform,opacity}
+.et-motion-arrival{animation:et-piece-settle 210ms cubic-bezier(.15,.75,.3,1)}
+@keyframes et-piece-settle{0%{transform:translateY(-7%) scale(1.05)}65%{transform:translateY(1%) scale(.99)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.et-motion-piece,.et-motion-captured{display:none!important}.et-motion-arrival{animation:none!important}}
 </style></head><body><div id="app"><div class="boot"><h1>Eternian Chess</h1><p>Opening the gates of Grayskull…</p></div></div><script>/* He-Man vs Skeletor Chess — rules and search engine. Original application code. */
 (function(root){
 'use strict';
@@ -1359,24 +1366,34 @@ function clearAnnotations(doRender=true){STATE.annotations=[];STATE.annotationGe
 function replayStep(to){const g=STATE.game;if(!g)return;const p=Math.max(0,Math.min(g.h.length-1,to));STATE.reviewPly=p===g.h.length-1?null:p;STATE.selected=-1;STATE.pending=null;clearAnnotations(false);render();}
 function replayControls(){const g=STATE.game,p=viewPly(),n=g.h.length-1;const tag=p===n?'Live position':p===0?'Starting position':'After move '+p;return `<div class="review-controls" aria-label="Move history navigation"><button data-action="replay-first" ${p===0?'disabled':''} title="First position" aria-label="First position">⏮</button><button data-action="replay-back" ${p===0?'disabled':''} title="Previous move" aria-label="Previous move">◀</button><span class="review-label">${tag}</span><button data-action="replay-next" ${p===n?'disabled':''} title="Next move" aria-label="Next move">▶</button><button data-action="replay-last" ${p===n?'disabled':''} title="Return to current position" aria-label="Return to current position">⏭</button></div>`;}
 function annotationPalette(){return `<div class="annotation-palette"><span class="palette-label">Board markings</span>${Object.entries(ANNOTATION_COLORS).map(([key,color])=>`<button type="button" class="annotation-color" data-action="annotation-color" data-color="${key}" aria-label="${key} annotations" title="${key}" aria-pressed="${STATE.annotationColor===key}"><span style="background:${color}"></span></button>`).join('')}<button type="button" class="annotation-clear" data-action="annotation-clear">Clear ✕</button></div><p class="annotation-help">Hold an empty square with one finger; use a second to tap a square or drag an arrow. Drag a line again to remove it. Tap a piece to clear. On desktop, right-drag to draw.</p>`;}
-function annotationLine(from,to,color,temporary=false){const a=boardCoords(from),b=boardCoords(to);const dx=b.x-a.x,dy=b.y-a.y;const id='ann-'+color;const cx=a.x+.5,cy=a.y+.5,ex=b.x+.5,ey=b.y+.5;
+function annotationLine(from,to,color,temporary=false){
+ const a=boardCoords(from),b=boardCoords(to),dx=b.x-a.x,dy=b.y-a.y;
  if(dx===0&&dy===0)return '';
- if(!((Math.abs(dx)===Math.abs(dy))||dx===0||dy===0||(Math.abs(dx)===1&&Math.abs(dy)===2)||(Math.abs(dx)===2&&Math.abs(dy)===1)))return '';
- let d=`M ${cx} ${cy}`;
- if((Math.abs(dx)===1&&Math.abs(dy)===2)||(Math.abs(dx)===2&&Math.abs(dy)===1)){
-   // L shaped: the long leg goes first, followed by the short leg.
-   const bend=Math.abs(dx)===2?{x:ex,y:cy}:{x:cx,y:ey};
-   d+=` L ${bend.x} ${bend.y}`;
- }
- d+=` L ${ex} ${ey}`;
- return `<path class="annotation-arrow" d="${d}" stroke="${ANNOTATION_COLORS[color]||ANNOTATION_COLORS.orange}" stroke-width=".18" marker-end="url(#${id})" opacity="${temporary?.55:.9}"/>`;
+ const knight=(Math.abs(dx)===1&&Math.abs(dy)===2)||(Math.abs(dx)===2&&Math.abs(dy)===1);
+ if(!(Math.abs(dx)===Math.abs(dy)||dx===0||dy===0||knight))return '';
+ const cx=a.x+.5,cy=a.y+.5,ex=b.x+.5,ey=b.y+.5;
+ // All arrow geometry is explicit: the round-ended shaft STOPS at the head's base.
+ // SVG markers used to render the line THROUGH its triangular head (and beyond its tip
+ // in some browsers), particularly when two annotations meet at one square.
+ const bend=knight?(Math.abs(dx)===2?{x:ex,y:cy}:{x:cx,y:ey}):null;
+ const sx=bend?bend.x:cx,sy=bend?bend.y:cy;
+ const length=Math.hypot(ex-sx,ey-sy);
+ if(length<.01)return '';
+ const ux=(ex-sx)/length,uy=(ey-sy)/length;
+ const headLength=Math.min(.33,length*.45),headHalfWidth=.19;
+ const baseX=ex-ux*headLength,baseY=ey-uy*headLength;
+ const leftX=baseX-uy*headHalfWidth,leftY=baseY+ux*headHalfWidth;
+ const rightX=baseX+uy*headHalfWidth,rightY=baseY-ux*headHalfWidth;
+ const d=`M ${cx} ${cy}${bend?` L ${bend.x} ${bend.y}`:''} L ${baseX} ${baseY}`;
+ const paint=ANNOTATION_COLORS[color]||ANNOTATION_COLORS.orange;
+ const opacity=temporary?.55:.9;
+ return `<g opacity="${opacity}"><path class="annotation-arrow" d="${d}" stroke="${paint}" stroke-width=".18"/><path d="M ${ex} ${ey} L ${leftX} ${leftY} L ${rightX} ${rightY} Z" fill="${paint}"/></g>`;
 }
 function annotationSvg(preview=null){const anns=STATE.annotations||[];let body='';
  for(const a of anns.filter(x=>x.type==='square')){const c=boardCoords(a.from);body+=`<rect x="${c.x+.05}" y="${c.y+.05}" width=".9" height=".9" rx=".07" fill="${ANNOTATION_COLORS[a.color]}" opacity=".38"/>`;}
  for(const a of anns.filter(x=>x.type==='arrow'))body+=annotationLine(a.from,a.to,a.color);
  if(preview&&preview.from!==preview.to)body+=annotationLine(preview.from,preview.to,preview.color,true);
- const defs=Object.entries(ANNOTATION_COLORS).map(([k,c])=>`<marker id="ann-${k}" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="8.1" refY="5" markerWidth=".38" markerHeight=".38" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="${c}"/></marker>`).join('');
- return `<svg class="annotation-svg" viewBox="0 0 8 8" preserveAspectRatio="none" aria-hidden="true"><defs>${defs}</defs>${body}</svg>`;
+ return `<svg class="annotation-svg" viewBox="0 0 8 8" preserveAspectRatio="none" aria-hidden="true">${body}</svg>`;
 }
 function commitAnnotation(from,to){const g=STATE.game;if(!g||from<0||to<0)return;const color=STATE.annotationColor;
  const type=from===to?'square':'arrow';
@@ -1737,6 +1754,7 @@ function render(){
  $.innerHTML=`<div class="app-shell"><div class="frame">${topbar()}${content}${STATE.screen==='home'?'':footer()}</div></div>${promo}${STATE.toast?`<div class="toast" role="status">${escapeHtml(STATE.toast)}</div>`:''}`;
  if(keepAudioOpen&&STATE.screen==='settings'){const details=document.querySelector('.audio-settings-menu');if(details)details.open=true;}
  const list=document.getElementById('move-list');if(list)list.scrollTop=list.scrollHeight;
+ etSyncMotion();if(etMotionPending)etStartMove();
 }
 function toast(message){STATE.toast=message;render();clearTimeout(toastTimer);toastTimer=setTimeout(()=>{STATE.toast='';render();},2200);}
 let audioContext=null,noiseBuffer=null;
@@ -1816,9 +1834,109 @@ function endGame(type,reason){
  STATE.screen='results';audioNavigationEpoch++;stopCustomClips();persist();render();sound(type==='win'?'victory':type==='loss'?'defeat':'explain');playCustomAudio(botAudioKey(BOTS[g.bot].id,type==='win'));
 }
 function resetHints(){STATE.hintStage=0;STATE.hintMove=null;STATE.hintMessage='';STATE.selected=-1;}
+/* Langschwert-inspired piece glide: never modifies chess rules, positions or click targets. */
+let etMotionPending=null,etMotionActive=null;
+const ET_MOVE_MS=540;
+function etCancelMotion(){
+ if(!etMotionActive)return;
+ const active=etMotionActive;etMotionActive=null;
+ clearTimeout(active.timer);
+ for(const el of active.ghosts){try{el.remove()}catch{}}
+ const piece=document.querySelector('.chess-board .square[data-i="'+active.to+'"] .piece-image');
+ if(piece)piece.style.visibility='';
+ if(active.rookTo!=null){const rook=document.querySelector('.chess-board .square[data-i="'+active.rookTo+'"] .piece-image');if(rook)rook.style.visibility='';}
+}
+function etStageMove(s,m){
+ etMotionPending=null;
+ if(STATE.screen!=='game'||!STATE.game||replaying())return;
+ if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ const board=document.querySelector('.chess-board');
+ const from=board?.querySelector('.square[data-i="'+m[0]+'"]');
+ const fromImage=from?.querySelector('.piece-image');
+ // Do not reveal pieces hidden by Stinkor's gas or Trap Jaw's special effect.
+ if(!fromImage||!fromImage.getBoundingClientRect().width)return;
+ const to=board.querySelector('.square[data-i="'+m[1]+'"]');if(!to)return;
+ const source=fromImage.getBoundingClientRect(),target=to.getBoundingClientRect();
+ let captured=null;
+ const captureIndex=m[3]==='ep'?m[1]+16*s.t:m[1];
+ if(s.b[captureIndex]&&s.b[captureIndex]!=='.'){
+  const enemy=board.querySelector('.square[data-i="'+captureIndex+'"] .piece-image');
+  if(enemy){const rect=enemy.getBoundingClientRect();captured={src:enemy.src,classes:enemy.className,rect:{left:rect.left,top:rect.top,width:rect.width,height:rect.height}};}
+ }
+ let rook=null;
+ if(m[3]==='castle'){
+  const rf=m[1]>m[0]?m[0]+3:m[0]-4,rt=m[1]>m[0]?m[0]+1:m[0]-1;
+  const ri=board.querySelector('.square[data-i="'+rf+'"] .piece-image');
+  const rtSq=board.querySelector('.square[data-i="'+rt+'"]');
+  if(ri&&rtSq){const rr=ri.getBoundingClientRect();rook={from:rf,to:rt,src:ri.src,classes:ri.className,rect:{left:rr.left,top:rr.top,width:rr.width,height:rr.height}};}
+ }
+ etMotionPending={from:m[0],to:m[1],src:fromImage.src,classes:fromImage.className,rect:{left:source.left,top:source.top,width:source.width,height:source.height},captured,rook};
+}
+function etStartMove(){
+ const motion=etMotionPending;etMotionPending=null;
+ if(!motion||STATE.screen!=='game'||!document.querySelector('.chess-board')||!Element.prototype.animate)return;
+ etCancelMotion();
+ const board=document.querySelector('.chess-board');
+ const endSquare=board.querySelector('.square[data-i="'+motion.to+'"]');
+ if(!endSquare)return;
+ const destination=endSquare.querySelector('.piece-image');
+ if(!destination)return;
+ const target=destination.getBoundingClientRect();
+ const ghosts=[];
+ const active={to:motion.to,ghosts,timer:null};etMotionActive=active;
+ const makeGhost=(src,classes,rect,extraClass)=>{
+  const img=document.createElement('img');img.src=src;
+  img.alt='';img.draggable=false;
+  img.className=classes+' '+extraClass;
+  Object.assign(img.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
+  document.body.appendChild(img);ghosts.push(img);return img;
+ };
+ // Hide the new piece while its original image travels across the board.
+ destination.style.visibility='hidden';
+ const flyer=makeGhost(motion.src,motion.classes,motion.rect,'et-motion-piece');
+ const dx=target.left-motion.rect.left,dy=target.top-motion.rect.top;
+ flyer.animate([
+  {transform:'translate(0px,0px) scale(1)',offset:0},
+  {transform:`translate(${dx*.42}px,${dy*.42-7}px) scale(1.075)`,offset:.42},
+  {transform:`translate(${dx}px,${dy}px) scale(1)`,offset:1}
+ ],{duration:ET_MOVE_MS,easing:'cubic-bezier(.30,.70,.20,1)',fill:'forwards'});
+ if(motion.captured){
+  const cap=makeGhost(motion.captured.src,motion.captured.classes,motion.captured.rect,'et-motion-captured');
+  cap.animate([{opacity:1,transform:'scale(1)',offset:0},{opacity:1,transform:'scale(1)',offset:.55},{opacity:0,transform:'scale(.72)',offset:1}],{duration:ET_MOVE_MS,easing:'ease-in',fill:'forwards'});
+ }
+ if(motion.rook){
+  const rookDest=board.querySelector('.square[data-i="'+motion.rook.to+'"] .piece-image');
+  if(rookDest){
+   rookDest.style.visibility='hidden';active.rookTo=motion.rook.to;
+   const rTarget=rookDest.getBoundingClientRect();
+   const r=makeGhost(motion.rook.src,motion.rook.classes,motion.rook.rect,'et-motion-piece');
+   r.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${rTarget.left-motion.rook.rect.left}px,${rTarget.top-motion.rook.rect.top}px) scale(1)`}],{duration:ET_MOVE_MS,easing:'cubic-bezier(.30,.70,.20,1)',fill:'forwards'});
+  }
+ }
+ active.timer=setTimeout(()=>{
+  if(etMotionActive!==active)return;
+  etMotionActive=null;
+  for(const el of ghosts)el.remove();
+  const landed=document.querySelector('.chess-board .square[data-i="'+active.to+'"] .piece-image');
+  if(landed){landed.style.visibility='';landed.classList.add('et-motion-arrival');setTimeout(()=>landed.classList.remove('et-motion-arrival'),230);}
+  if(active.rookTo!=null){const rook=document.querySelector('.chess-board .square[data-i="'+active.rookTo+'"] .piece-image');if(rook)rook.style.visibility='';}
+ },ET_MOVE_MS);
+}
+function etSyncMotion(){
+ const active=etMotionActive;
+ if(!active)return;
+ if(STATE.screen!=='game'){etCancelMotion();return;}
+ const board=document.querySelector('.chess-board');
+ if(!board){etCancelMotion();return;}
+ const p=board.querySelector('.square[data-i="'+active.to+'"] .piece-image');
+ if(p)p.style.visibility='hidden';
+ if(active.rookTo!=null){const rook=board.querySelector('.square[data-i="'+active.rookTo+'"] .piece-image');if(rook)rook.style.visibility='hidden';}
+}
+
 function playMove(m){
  const g=STATE.game;if(!g||g.result)return;
  const s=g.h.at(-1),real=C.legal(s).find(x=>C.key(x)===C.key(m));if(!real)return toast('That is not a legal chess move.');
+ etStageMove(s,real);
  if(s.t===g.player)g.twoBadRedo=null; // A completed reply expires any unused rethink.
  const playedSan=C.san(s,real);g.moves.push({uci:C.key(real),san:playedSan});g.h.push(C.apply(s,real));
  const stank=advanceStink(g,s.t),glowing=advanceScare(g,s.t);
@@ -2014,13 +2132,34 @@ function explainMove(s,m){
  if(p==='q')return `Your queen can be active on ${dest}, but check whether enemy pieces could attack it after moving.`;
  return `Consider ${C.san(s,m)}. It is one of the stronger choices found from this position. Look at the opponent's threats and your next move.`;
 }
-function useHint(){
- const g=STATE.game;if(!g||g.result||!STATE.settings.hints||g.h.at(-1).t!==g.player||STATE.thinking)return;
+// Sorceress hints use full-strength Stockfish independently of bot difficulty.
+let hintPending=false;
+async function useHint(){
+ const g=STATE.game;
+ if(!g||g.result||!STATE.settings.hints||g.h.at(-1).t!==g.player||STATE.thinking||hintPending)return;
  if(STATE.hintStage>=2){toast('The full hint is already shown.');return;}
  if(STATE.hintStage===0){
-  const move=C.best(g.h.at(-1));if(!move){toast('No legal move available.');return;}
-  STATE.hintMove=move;g.hints++;STATE.hintStage=1;STATE.hintMessage=rand(HINT_SORCERESS);speak('hint',true);
- }else if(STATE.hintStage===1){STATE.hintStage=2;STATE.hintMessage=`Play ${C.san(g.h.at(-1),STATE.hintMove)}. Follow the glowing arrow — Man-at-Arms has your back!`;}
+  const position=g.h.at(-1),token=gameToken;
+  if(!C.legal(position).length){toast('No legal move available.');return;}
+  hintPending=true;
+  STATE.hintMessage='The Sorceress is consulting Stockfish…';render();
+  let uci=null;
+  try{uci=await sfFindUci(position,20,900);}
+  catch(e){console.warn('Sorceress Stockfish hint error',e);}
+  finally{hintPending=false;}
+  // Ignore a search result if the player has since moved or left the game.
+  if(STATE.game!==g||gameToken!==token||g.result||g.h.at(-1)!==position||STATE.hintStage!==0)return;
+  const move=uci?C.legal(position).find(m=>C.key(m)===uci):null;
+  if(!move){
+   STATE.hintMessage='Stockfish could not analyse this position. Please try again.';
+   persist();render();toast('Stockfish hint unavailable ('+sfStatus+').');return;
+  }
+  STATE.hintMove=move;g.hints++;STATE.hintStage=1;
+  STATE.hintMessage=rand(HINT_SORCERESS);speak('hint',true);
+ }else if(STATE.hintStage===1){
+  STATE.hintStage=2;
+  STATE.hintMessage=`Stockfish recommends ${C.san(g.h.at(-1),STATE.hintMove)}. Follow the glowing arrow — Man-at-Arms has your back!`;
+ }
  sound('hint');persist();render();
 }
 function takeback(){
