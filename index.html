@@ -647,6 +647,9 @@
 .annotation-svg{position:absolute;inset:0;z-index:8;width:100%;height:100%;pointer-events:none}
 .annotation-svg .annotation-arrow{fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
 @media(max-width:760px){.review-controls button{min-width:36px;padding:2px 7px}.annotation-help{font-size:10px}}
+
+/* Engine calibration laboratory */
+.cal-lab{max-width:780px}.cal-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.cal-fields label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:#c5d6e2}.cal-fields select{min-width:0;width:100%;color:#f8f0d8;background:#142b43;border:1px solid #71879e;padding:10px;border-radius:9px;font-size:13px}.cal-buttons{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}.cal-live{background:#0b2033;border:1px solid #5b8097;border-radius:10px;padding:12px;color:#ffe2a3;font-weight:700;min-height:45px}.cal-results{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cal-results>div{border:1px solid #5c7687;background:#172e43;border-radius:10px;padding:12px;text-align:center}.cal-results b{display:block;color:#ffdf93;font-size:26px}.cal-results span{font-size:11px;color:#baccd8}.cal-table-wrap{overflow:auto;max-height:310px}.cal-table-wrap .record-table{min-width:430px}@media(max-width:520px){.cal-fields{grid-template-columns:1fr}.cal-fields select{min-height:42px}.cal-buttons .btn{font-size:12px}}
 </style></head><body><div id="app"><div class="boot"><h1>Eternian Chess</h1><p>Opening the gates of Grayskull…</p></div></div><script>/* He-Man vs Skeletor Chess — rules and search engine. Original application code. */
 (function(root){
 'use strict';
@@ -1522,7 +1525,164 @@ function renderRecords(){const rows=shownBots().map(({b})=>b.eloUnlock&&!unlocke
  (()=>{const r=STATE.records[b.id]||{w:0,l:0,d:0};return `<tr><td><span class="record-opponent">${portrait(b.id,'record-portrait')} ${escapeHtml(b.name)}</span></td><td>${r.w}</td><td>${r.l}</td><td>${r.d}</td><td>${b.id==='twobad'||(b.eloUnlock&&unlockedBot(b))?'Unlocked':'—'}</td><td>${b.points||'—'}</td></tr>`;})()).join('');
  return `<section class="panel pad settings-box"><h2 class="section-title">Battle Records</h2><table class="record-table"><thead><tr><th>Opponent</th><th>Won</th><th>Lost</th><th>Draw</th><th>Unlock</th><th>Win pts</th></tr></thead><tbody>${rows}</tbody></table><div class="row" style="margin-top:18px">${button('choose','Choose opponent','')}${button('home','Home','secondary')}${button('export-progress','Save progress backup','secondary')}${button('refresh-rating','↻ Refresh Elo','soft')}</div></section>${powerMeters()}`;}
 function audioUploadRow(a){return `<div class="audio-row"><div class="audio-label"><strong>${escapeHtml(a.name)}</strong><span>${escapeHtml(STATE.audioNames[a.id]||'No audio selected')}</span></div><label class="upload-pill">Choose file<input type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" data-audio-key="${a.id}" /></label><button class="audio-small" data-action="test-audio" data-key="${a.id}" ${!STATE.audioNames[a.id]?'disabled':''} title="Preview sound">▶</button><button class="audio-small" data-action="delete-audio" data-key="${a.id}" ${!STATE.audioNames[a.id]?'disabled':''} title="Remove sound">✕</button></div>`;}
-function renderSettings(){const o=STATE.settings;return `<section class="panel pad settings-box"><h2 class="section-title">Game Settings</h2><p class="introline">These settings save automatically.</p><h3 class="settings-profile-title">Player profile</h3><div class="setting-row"><label for="setting-name">Player name</label><input type="text" id="setting-name" maxlength="24" placeholder="Player" autocomplete="off" value="${escapeHtml(o.name)}" /></div><h3 class="settings-profile-title">Chess opponent engine — testing</h3><div class="setting-row"><label for="setting-bot-engine">Bot move engine</label><select id="setting-bot-engine"><option value="stockfish" ${o.botEngine!=='classic'?'selected':''}>Stockfish Lite (experimental)</option><option value="classic" ${o.botEngine==='classic'?'selected':''}>Classic AI (previous version)</option></select></div><p class="settings-privacy">Stockfish status: ${sfStatus}. Hover Bot stays random; Two-Bad retains his alternating personalities and theatrical takeback. Other bot strengths are provisional until testing against Chess.com bots. If Stockfish cannot load, the original AI is used automatically.</p><h3 class="settings-profile-title">Chess accounts</h3><p class="settings-privacy">Usernames are saved only on this device. They are not built into the app or uploaded to GitHub.</p><div class="setting-row"><label for="setting-chesscom">Chess.com username</label><input type="text" id="setting-chesscom" maxlength="40" placeholder="Chess.com username" autocomplete="off" autocapitalize="none" spellcheck="false" value="${escapeHtml(STATE.elo.username||'')}" /></div><div class="setting-row"><label for="setting-lichess">Lichess username</label><input type="text" id="setting-lichess" maxlength="40" placeholder="Optional, for future integration" autocomplete="off" autocapitalize="none" spellcheck="false" value="${escapeHtml(STATE.elo.lichessUsername||'')}" /></div><p class="settings-privacy">Chess.com rating can update automatically when an account is entered; Lichess is saved for future support and does not yet affect unlocks.</p><div class="setting-row"><label for="setting-elo-mode">Chess.com rating type</label><select id="setting-elo-mode"><option value="rapid" ${STATE.elo.timeControl==='rapid'?'selected':''}>Rapid</option><option value="blitz" ${STATE.elo.timeControl==='blitz'?'selected':''}>Blitz</option><option value="bullet" ${STATE.elo.timeControl==='bullet'?'selected':''}>Bullet</option><option value="daily" ${STATE.elo.timeControl==='daily'?'selected':''}>Daily</option></select></div><p class="elo-note"><strong>Chess.com:</strong> ${STATE.elo.username?escapeHtml(STATE.elo.username):'No username entered'} · ${STATE.elo.rating} Elo (${escapeHtml(eloDisplaySource())}). ${STATE.elo.status==='offline'?escapeHtml(STATE.elo.error||'Online rating unavailable; the saved rating is still available.'):''}</p><div class="elo-controls"><button data-action="refresh-rating">↻ Refresh Chess.com Elo</button><button data-action="manual-rating">Enter rating manually</button></div><p class="smallcopy">Chess.com rating data is from the public API. This fan game is not affiliated with Chess.com.</p><div class="setting-row"><label for="setting-piece-style">Piece style</label><select id="setting-piece-style"><option value="themed" ${o.pieceStyle==='themed'?'selected':''}>Masters of the Universe (3-D)</option><option value="2d-final" ${o.pieceStyle==='2d-final'?'selected':''}>Masters of the Universe (Final 2-D)</option><option value="merida" ${o.pieceStyle==='merida'?'selected':''}>Merida (classic)</option></select></div><div class="setting-row"><label for="setting-color">Default colour</label><select id="setting-color"><option value="white" ${o.color==='white'?'selected':''}>White</option><option value="black" ${o.color==='black'?'selected':''}>Black</option><option value="random" ${o.color==='random'?'selected':''}>Random</option></select></div><div class="setting-row"><label for="setting-dots">Show legal moves</label><input type="checkbox" id="setting-dots" ${o.legalDots?'checked':''}/></div><div class="setting-row"><label for="setting-hints">Sorceress hints</label><input type="checkbox" id="setting-hints" ${o.hints?'checked':''}/></div><div class="setting-row"><label for="setting-undo">Orko takebacks</label><input type="checkbox" id="setting-undo" ${o.takebacks?'checked':''}/></div><div class="setting-row"><label for="setting-sound">All sound</label><input type="checkbox" id="setting-sound" ${o.sound?'checked':''}/></div><div class="setting-row"><label for="setting-dialogue">Bot dialogue</label><select id="setting-dialogue"><option value="quiet" ${o.dialogue==='quiet'?'selected':''}>Quiet</option><option value="normal" ${o.dialogue==='normal'?'selected':''}>Normal</option><option value="chatty" ${o.dialogue==='chatty'?'selected':''}>Chatty</option></select></div><div class="row" style="margin-bottom:12px">${button('test-sound','♫ Test magic sound','ghost')}</div><details class="audio-settings-menu"><summary>🎵 Custom sound files</summary><div class="custom-audio"><p class="smallcopy">Choose optional audio clips. Every clip plays once, and the top sound button mutes all of them. Opponent dialogue remains text-only.</p><h3 class="audio-group-title">Screen sounds</h3><p class="audio-group-desc">Each plays once when its screen is opened. The home track also plays once per visit.</p>${[
+/* === Eternian Chess calibration lab (isolated from real battles) === */
+const CAL_STORAGE='eternian-calibration-v1';
+const CAL_OPENINGS=[
+ ['King pawn','e2e4','e7e5'],['Queen pawn','d2d4','d7d5'],
+ ['Sicilian','e2e4','c7c5'],['Indian','d2d4','g8f6'],
+ ['English','c2c4','e7e5'],['French','e2e4','e7e6'],
+ ['Caro-Kann','e2e4','c7c6'],['Queen pawn / Indian','d2d4','d7d6']
+];
+const CAL_REFERENCE_SKILLS=[0,4,8,12,16,20];
+const CAL_BOT_IDS=['hover','beast','merman','triklops','evillyn','skeletor','trapjaw','stinkor','scareglow'];
+const CAL_DEFAULT={a:'bot:triklops',b:'ref:4',games:4};
+function calStored(){try{return JSON.parse(localStorage.getItem(CAL_STORAGE)||'null')}catch{return null}}
+const calSaved=calStored();
+const CAL={config:{...CAL_DEFAULT,...(calSaved?.config||{})},results:Array.isArray(calSaved?.results)?calSaved.results:[],running:false,stop:false,current:'',error:'',done:0,target:0,token:0};
+function saveCalibration(){try{localStorage.setItem(CAL_STORAGE,JSON.stringify({config:CAL.config,results:CAL.results.slice(-200)}));}catch(e){console.warn('Calibration save unavailable',e)}}
+function calName(key){
+ if(key.startsWith('ref:'))return 'Stockfish reference · skill '+key.split(':')[1];
+ if(key.startsWith('classic:'))return 'Classic AI · level '+key.split(':')[1];
+ const bot=BOTS.find(b=>b.id===key.slice(4));return bot?bot.name:'Unknown';
+}
+function calOptions(chosen){
+ const options=[...CAL_BOT_IDS.map(id=>({key:'bot:'+id})),
+ ...CAL_REFERENCE_SKILLS.map(level=>({key:'ref:'+level})),
+ ...[0,1,2,3,4,5].map(level=>({key:'classic:'+level}))];
+ return options.map(x=>`<option value="${x.key}" ${chosen===x.key?'selected':''}>${escapeHtml(calName(x.key))}</option>`).join('');
+}
+function calGameSummary(rows){
+ const scored=rows.filter(r=>r.status!=='incomplete');
+ let a=0,b=0,d=0,cap=0;
+ for(const r of scored){if(r.status==='truncated'){cap++;continue;}if(r.winner==='A')a++;else if(r.winner==='B')b++;else d++}
+ const n=a+b+d;const score=n?(a+d*.5)/n:0;
+ const gap=n&&score>0&&score<1?Math.round(400*Math.log10(score/(1-score))):null;
+ return {a,b,d,cap,n,score,gap};
+}
+function renderCalibration(){
+ const a=CAL.config.a,b=CAL.config.b,games=CAL.config.games,stats=calGameSummary(CAL.results.filter(r=>r.a===a&&r.b===b));
+ const rows=CAL.results.slice(-30).reverse().map(r=>`<tr><td>${escapeHtml(r.date.slice(0,10))}</td><td>${escapeHtml(calName(r.a))} / ${escapeHtml(calName(r.b))}</td><td>${escapeHtml(r.winner==='A'?'A win':r.winner==='B'?'B win':r.status==='truncated'?'Move cap':'Draw')}</td><td>${Math.ceil(r.plies/2)}</td></tr>`).join('');
+ return `<section class="panel pad settings-box cal-lab">
+  <h2 class="section-title">⚔ Bot Calibration Lab</h2>
+  <p class="introline">Automatic engine matches using the same core move-selection profiles as your warriors. No points, achievements or battle records are affected.</p>
+  <div class="cal-fields">
+   <label>Opponent A<select id="cal-side-a" ${CAL.running?'disabled':''}>${calOptions(a)}</select></label>
+   <label>Opponent B<select id="cal-side-b" ${CAL.running?'disabled':''}>${calOptions(b)}</select></label>
+   <label>Games<select id="cal-games" ${CAL.running?'disabled':''}>${[2,4,10,20,50].map(n=>`<option value="${n}" ${games===n?'selected':''}>${n} (paired colours)</option>`).join('')}</select></label>
+  </div>
+  <p class="settings-privacy">Each pair uses the same two-move opening with colours swapped. Matches run sequentially on this device. Skill 0–20 references are <strong>Stockfish settings, not Elo ratings</strong>. Normal special effects and Two-Bad's theatrical takebacks are excluded from these core chess tests.</p>
+  <div class="cal-buttons"><button type="button" class="btn" data-action="cal-start" ${CAL.running?'disabled':''}>▶ Start tournament</button><button type="button" class="btn secondary" data-action="cal-stop" ${!CAL.running?'disabled':''}>■ Stop after move</button></div>
+  <div id="cal-live" class="cal-live" role="status">${escapeHtml(CAL.current||(CAL.running?'Running…':'Ready to test.'))}</div>
+  <p class="settings-privacy" id="cal-progress">${CAL.done}${CAL.running?' / '+CAL.target+' games completed':''}${CAL.error?' · '+escapeHtml(CAL.error):''}</p>
+  <h3 class="settings-profile-title">Results for selected pairing</h3>
+  <div class="cal-results"><div><b>${stats.a}</b><span>A wins</span></div><div><b>${stats.d}</b><span>Draws</span></div><div><b>${stats.b}</b><span>B wins</span></div></div>
+  <p class="settings-privacy">Scored games: ${stats.n} · A score: ${stats.n?(stats.score*100).toFixed(1)+'%':'—'}${stats.gap!==null?' · Estimated relative difference: '+(stats.gap>0?'+':'')+stats.gap+' rating points':''}${stats.cap?' · '+stats.cap+' reached the move cap (excluded)':''}. Relative rating differences are provisional, especially for small samples.</p>
+  <div class="cal-buttons"><button type="button" class="small-btn" data-action="cal-export-csv" ${CAL.results.length?'':'disabled'}>Export CSV</button><button type="button" class="small-btn" data-action="cal-export-pgn" ${CAL.results.length?'':'disabled'}>Export PGN</button><button type="button" class="small-btn" data-action="cal-clear" ${CAL.running||!CAL.results.length?'disabled':''}>Clear results</button></div>
+  <h3 class="settings-profile-title">Recent completed games</h3>
+  <div class="cal-table-wrap"><table class="record-table"><thead><tr><th>Date</th><th>A / B</th><th>Result</th><th>Moves</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No games recorded yet.</td></tr>'}</tbody></table></div>
+  <p class="settings-privacy">Runs in the foreground; keep this screen open and your phone awake. The most recent 200 results are saved locally and can be exported. Match results measure engine move selection, not the effect of character powers or battle gimmicks.</p>
+  <div class="cal-buttons"><button class="btn ghost" data-action="settings">← Back to Settings</button></div>
+ </section>`;
+}
+function calRefresh(){
+ const live=document.getElementById('cal-live'),progress=document.getElementById('cal-progress');
+ if(live)live.textContent=CAL.current;if(progress)progress.textContent=CAL.done+' / '+CAL.target+' completed'+(CAL.error?' · '+CAL.error:'');
+}
+function calOpenPosition(pair){
+ const data=CAL_OPENINGS[pair%CAL_OPENINGS.length],h=[C.parseFen()],moves=[];
+ for(const uci of data.slice(1)){
+  const s=h.at(-1),m=C.legal(s).find(x=>C.key(x)===uci);
+  if(!m)throw Error('Invalid opening: '+uci);
+  moves.push({san:C.san(s,m),uci});h.push(C.apply(s,m));
+ }
+ return {title:data[0],history:h,moves};
+}
+function calNeedStockfish(key){return key.startsWith('ref:')||(key.startsWith('bot:')&&!['hover'].includes(key.slice(4)))}
+async function calPick(key,s){
+ if(key.startsWith('classic:'))return C.choose(s,Number(key.split(':')[1]));
+ if(key==='bot:hover')return C.choose(s,0);
+ if(key.startsWith('ref:')){
+  const uci=await sfFindUci(s,Number(key.split(':')[1]),200);
+  if(!uci)throw Error('Stockfish did not return a move ('+sfStatus+').');
+  const move=C.legal(s).find(x=>C.key(x)===uci);if(!move)throw Error('Stockfish returned an illegal move: '+uci);return move;
+ }
+ const id=key.slice(4),bot=BOTS.find(x=>x.id===id);
+ if(!bot)throw Error('Unknown opponent: '+key);
+ const p=BOT_STOCKFISH_PROFILES[id];
+ if(!p)throw Error('Missing bot profile: '+id);
+ // Match live battles: the same Stockfish skill, thinking time and probability
+ // of substituting an original Classic-engine move.
+ if(Math.random()<p.classicChance)return C.choose(s,p.classicLevel);
+ const uci=await sfFindUci(s,p.skill,p.ms);
+ if(!uci)throw Error('Stockfish did not return a move ('+sfStatus+').');
+ const move=C.legal(s).find(x=>C.key(x)===uci);if(!move)throw Error('Illegal engine move: '+uci);return move;
+}
+function calDelay(){return new Promise(resolve=>setTimeout(resolve,0))}
+async function calSingle(index,token){
+ const {a,b}=CAL.config;
+ const aIsWhite=index%2===0;
+ const opening=calOpenPosition(Math.floor(index/2));
+ const h=opening.history,moves=opening.moves;
+ const maxPlies=240;
+ let stat=C.status(h),reason='',winner='',cut=false;
+ while(!stat.done&&moves.length<maxPlies){
+  if(CAL.stop||token!==CAL.token) return null;
+  const s=h.at(-1),who=s.t===(aIsWhite?1:-1)?a:b;
+  const m=await calPick(who,s);
+  if(CAL.stop||token!==CAL.token)return null;
+  if(!m)throw Error('No legal move returned for '+calName(who));
+  moves.push({uci:C.key(m),san:C.san(s,m)});h.push(C.apply(s,m));
+  stat=C.status(h);
+  if(moves.length%8===0){CAL.current='Game '+(index+1)+' / '+CAL.target+' · '+opening.title+' · move '+Math.ceil(moves.length/2);calRefresh();await calDelay()}
+ }
+ if(!stat.done){cut=true;reason='move cap (240 plies)';winner='';}
+ else {reason=stat.reason;winner=stat.winner===0?'draw':(stat.winner===(aIsWhite?1:-1)?'A':'B');}
+ return {date:new Date().toISOString(),a,b,aWhite:aIsWhite,opening:opening.title,winner,status:cut?'truncated':'completed',reason,plies:moves.length,moves};
+}
+async function startCalibration(){
+ if(CAL.running)return;
+ if(CAL.config.a===CAL.config.b){toast('Select two different opponents.');return;}
+ CAL.running=true;CAL.stop=false;CAL.done=0;CAL.error='';CAL.target=Number(CAL.config.games)||4;
+ const token=++CAL.token;CAL.current='Initialising tournament…';render();
+ try{
+  if(calNeedStockfish(CAL.config.a)||calNeedStockfish(CAL.config.b)){
+   if(!(await sfStart()))throw Error('Stockfish unavailable: '+sfStatus+'. Install its .js and .wasm files first.');
+  }
+  for(let n=0;n<CAL.target;n++){
+   if(CAL.stop||CAL.token!==token)break;
+   CAL.current='Starting game '+(n+1)+' / '+CAL.target;calRefresh();
+   const result=await calSingle(n,token);
+   if(!result)break;
+   CAL.results.push(result);if(CAL.results.length>200)CAL.results=CAL.results.slice(-200);
+   CAL.done++;saveCalibration();render();await calDelay();
+  }
+  if(!CAL.error)CAL.current=CAL.stop?'Tournament stopped; completed games saved.':'Tournament complete. Results saved.';
+ }catch(e){CAL.error=e?.message||String(e);CAL.current='Tournament stopped: '+CAL.error;console.warn('Calibration failed',e)}
+ finally{if(token===CAL.token){CAL.running=false;CAL.stop=false;render();saveCalibration()}}
+}
+function stopCalibration(){if(!CAL.running)return;CAL.stop=true;CAL.current='Stopping after current engine calculation…';calRefresh()}
+function clearCalibration(){if(CAL.running)return;if(!confirm('Clear all saved calibration results? Export them first if needed.'))return;CAL.results=[];saveCalibration();render()}
+function calCsv(s){return '"'+String(s??'').replaceAll('"','""')+'"'}
+function calDownload(filename,text,mime){const blob=new Blob([text],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+function exportCalibrationCSV(){
+ const rows=['date,opponent_a,opponent_b,a_colour,opening,result,reason,half_moves'];
+ for(const r of CAL.results){rows.push([r.date,calName(r.a),calName(r.b),r.aWhite?'White':'Black',r.opening,r.status==='truncated'?'Truncated':r.winner,r.reason,r.plies].map(calCsv).join(','))}
+ calDownload('eternian-calibration-results.csv',rows.join('\r\n')+'\r\n','text/csv;charset=utf-8');
+}
+function exportCalibrationPGN(){
+ const games=CAL.results.map((r,i)=>{
+ const white=r.aWhite?calName(r.a):calName(r.b),black=r.aWhite?calName(r.b):calName(r.a);
+ const whiteWon=(r.winner==='A'&&r.aWhite)||(r.winner==='B'&&!r.aWhite);
+ const blackWon=(r.winner==='B'&&r.aWhite)||(r.winner==='A'&&!r.aWhite);
+ const result=r.status==='truncated'?'*':whiteWon?'1-0':blackWon?'0-1':'1/2-1/2';
+ const tags=[['Event','Eternian Chess Calibration'],['Site','Local PWA'],['Date',r.date.slice(0,10).replaceAll('-','.')],['Round',String(i+1)],['White',white],['Black',black],['Result',result],['Termination',r.reason||'normal'],['Opening',r.opening]];
+ const san=r.moves.map((m,j)=>(j%2===0?(Math.floor(j/2)+1)+'. ':'')+m.san).join(' ');
+ return tags.map(([k,v])=>'['+k+' "'+String(v).replaceAll('"','')+'"]').join('\n')+'\n\n'+san+' '+result;
+ });calDownload('eternian-calibration-games.pgn',games.join('\n\n')+'\n','application/x-chess-pgn;charset=utf-8');
+}
+/* === End calibration lab === */
+
+function renderSettings(){const o=STATE.settings;return `<section class="panel pad settings-box"><h2 class="section-title">Game Settings</h2><p class="introline">These settings save automatically.</p><h3 class="settings-profile-title">Player profile</h3><div class="setting-row"><label for="setting-name">Player name</label><input type="text" id="setting-name" maxlength="24" placeholder="Player" autocomplete="off" value="${escapeHtml(o.name)}" /></div><h3 class="settings-profile-title">Chess opponent engine — testing</h3><div class="setting-row"><label for="setting-bot-engine">Bot move engine</label><select id="setting-bot-engine"><option value="stockfish" ${o.botEngine!=='classic'?'selected':''}>Stockfish Lite (experimental)</option><option value="classic" ${o.botEngine==='classic'?'selected':''}>Classic AI (previous version)</option></select></div><p class="settings-privacy">Stockfish status: ${sfStatus}. Hover Bot stays random; Two-Bad retains his alternating personalities and theatrical takeback. Other bot strengths are provisional until testing against Chess.com bots. If Stockfish cannot load, the original AI is used automatically.</p><h3 class="settings-profile-title">Bot Calibration Lab</h3><p class="settings-privacy">Automatically play engine-vs-engine matches without touching your game records, Elo, Power Sword or Orb.</p><div class="elo-controls"><button type="button" data-action="calibration">⚔ Open Calibration Lab</button></div><h3 class="settings-profile-title">Chess accounts</h3><p class="settings-privacy">Usernames are saved only on this device. They are not built into the app or uploaded to GitHub.</p><div class="setting-row"><label for="setting-chesscom">Chess.com username</label><input type="text" id="setting-chesscom" maxlength="40" placeholder="Chess.com username" autocomplete="off" autocapitalize="none" spellcheck="false" value="${escapeHtml(STATE.elo.username||'')}" /></div><div class="setting-row"><label for="setting-lichess">Lichess username</label><input type="text" id="setting-lichess" maxlength="40" placeholder="Optional, for future integration" autocomplete="off" autocapitalize="none" spellcheck="false" value="${escapeHtml(STATE.elo.lichessUsername||'')}" /></div><p class="settings-privacy">Chess.com rating can update automatically when an account is entered; Lichess is saved for future support and does not yet affect unlocks.</p><div class="setting-row"><label for="setting-elo-mode">Chess.com rating type</label><select id="setting-elo-mode"><option value="rapid" ${STATE.elo.timeControl==='rapid'?'selected':''}>Rapid</option><option value="blitz" ${STATE.elo.timeControl==='blitz'?'selected':''}>Blitz</option><option value="bullet" ${STATE.elo.timeControl==='bullet'?'selected':''}>Bullet</option><option value="daily" ${STATE.elo.timeControl==='daily'?'selected':''}>Daily</option></select></div><p class="elo-note"><strong>Chess.com:</strong> ${STATE.elo.username?escapeHtml(STATE.elo.username):'No username entered'} · ${STATE.elo.rating} Elo (${escapeHtml(eloDisplaySource())}). ${STATE.elo.status==='offline'?escapeHtml(STATE.elo.error||'Online rating unavailable; the saved rating is still available.'):''}</p><div class="elo-controls"><button data-action="refresh-rating">↻ Refresh Chess.com Elo</button><button data-action="manual-rating">Enter rating manually</button></div><p class="smallcopy">Chess.com rating data is from the public API. This fan game is not affiliated with Chess.com.</p><div class="setting-row"><label for="setting-piece-style">Piece style</label><select id="setting-piece-style"><option value="themed" ${o.pieceStyle==='themed'?'selected':''}>Masters of the Universe (3-D)</option><option value="2d-final" ${o.pieceStyle==='2d-final'?'selected':''}>Masters of the Universe (Final 2-D)</option><option value="merida" ${o.pieceStyle==='merida'?'selected':''}>Merida (classic)</option></select></div><div class="setting-row"><label for="setting-color">Default colour</label><select id="setting-color"><option value="white" ${o.color==='white'?'selected':''}>White</option><option value="black" ${o.color==='black'?'selected':''}>Black</option><option value="random" ${o.color==='random'?'selected':''}>Random</option></select></div><div class="setting-row"><label for="setting-dots">Show legal moves</label><input type="checkbox" id="setting-dots" ${o.legalDots?'checked':''}/></div><div class="setting-row"><label for="setting-hints">Sorceress hints</label><input type="checkbox" id="setting-hints" ${o.hints?'checked':''}/></div><div class="setting-row"><label for="setting-undo">Orko takebacks</label><input type="checkbox" id="setting-undo" ${o.takebacks?'checked':''}/></div><div class="setting-row"><label for="setting-sound">All sound</label><input type="checkbox" id="setting-sound" ${o.sound?'checked':''}/></div><div class="setting-row"><label for="setting-dialogue">Bot dialogue</label><select id="setting-dialogue"><option value="quiet" ${o.dialogue==='quiet'?'selected':''}>Quiet</option><option value="normal" ${o.dialogue==='normal'?'selected':''}>Normal</option><option value="chatty" ${o.dialogue==='chatty'?'selected':''}>Chatty</option></select></div><div class="row" style="margin-bottom:12px">${button('test-sound','♫ Test magic sound','ghost')}</div><details class="audio-settings-menu"><summary>🎵 Custom sound files</summary><div class="custom-audio"><p class="smallcopy">Choose optional audio clips. Every clip plays once, and the top sound button mutes all of them. Opponent dialogue remains text-only.</p><h3 class="audio-group-title">Screen sounds</h3><p class="audio-group-desc">Each plays once when its screen is opened. The home track also plays once per visit.</p>${[
 {id:'home',name:'Home screen'},
 {id:'page-choose',name:'Choose Your Enemy screen'},
 {id:'page-records',name:'Records screen'},
@@ -1572,7 +1732,7 @@ function enqueueSpeech(text,botId,urgent=false){
 
 function render(){
  const keepAudioOpen=!!document.querySelector('.audio-settings-menu[open]');
- let content=STATE.screen==='home'?renderHome():STATE.screen==='choose'?renderChoose():STATE.screen==='game'?renderGame():STATE.screen==='results'?renderResults():STATE.screen==='records'?renderRecords():STATE.screen==='settings'?renderSettings():'Unknown page';
+ let content=STATE.screen==='home'?renderHome():STATE.screen==='choose'?renderChoose():STATE.screen==='game'?renderGame():STATE.screen==='results'?renderResults():STATE.screen==='records'?renderRecords():STATE.screen==='settings'?renderSettings():STATE.screen==='calibration'?renderCalibration():'Unknown page';
  const promo=STATE.pending?`<div class="modal-back"><div class="modal"><h2>Promote your pawn</h2><p>Choose your new piece.</p><div class="promo-choices">${STATE.pending.map(m=>`<button class="promo" data-action="promote" data-uci="${C.key(m)}" aria-label="Promote to ${({q:'queen',r:'rook',b:'bishop',n:'knight'})[m[2]]}"><img class="promo-img" src="${pieceSrc(STATE.game.h.at(-1).t===1?m[2].toUpperCase():m[2])}" data-piece="${pieceName(STATE.game.h.at(-1).t===1?m[2].toUpperCase():m[2])}" alt="" /></button>`).join('')}</div>${button('cancel-promo','Cancel','ghost')}</div></div>`:'';
  $.innerHTML=`<div class="app-shell"><div class="frame">${topbar()}${content}${STATE.screen==='home'?'':footer()}</div></div>${promo}${STATE.toast?`<div class="toast" role="status">${escapeHtml(STATE.toast)}</div>`:''}`;
  if(keepAudioOpen&&STATE.screen==='settings'){const details=document.querySelector('.audio-settings-menu');if(details)details.open=true;}
@@ -1707,7 +1867,8 @@ function fakerPick(s){
  for(let i=0;i<choices.length;i++){r-=weighted[i];if(r<=0)return choices[i].m;}
  return choices[0].m;
 }
-/* Stockfish Lite single-threaded WASM adapter (optional, offline after assets are installed).
+/* Candidate calibrated 60-percent adjacent profiles (see bundled calibration_report.md).
+   Stockfish Lite single-threaded WASM adapter (optional, offline after assets are installed).
    Original ChessCore still validates all moves and preserves variant/special-effect logic.
    Engine settings are experimental opponent tuning, NOT human Elo estimates. */
 let sfWorker=null,sfInit=null,sfReadyResolve=null,sfQuery=null;
@@ -1765,21 +1926,23 @@ async function sfFindUci(s,skill,movetime){
     }catch(e){console.warn('Stockfish search error',e);sfShutdown('search error')}
   });
 }
+// One shared source of truth for live battles and calibration matches.
+const BOT_STOCKFISH_PROFILES={
+    beast:{skill:0,ms:100,classicChance:.36,classicLevel:1},
+    merman:{skill:1,ms:140,classicChance:.17,classicLevel:2},
+    triklops:{skill:2,ms:140,classicChance:0.17,classicLevel:2},
+    evillyn:{skill:3,ms:155,classicChance:0.16,classicLevel:2},
+    skeletor:{skill:3,ms:155,classicChance:0.1,classicLevel:2},
+    trapjaw:{skill:6,ms:220,classicChance:.05,classicLevel:3},
+    stinkor:{skill:7,ms:230,classicChance:.03,classicLevel:4},
+    scareglow:{skill:10,ms:280,classicChance:0,classicLevel:4}
+  };
 async function pickWithStockfish(s,g){
   const id=BOTS[g.bot].id,level=BOTS[g.bot].level;
   if(STATE.settings.botEngine==='classic'||id==='hover'||id==='twobad'||id==='faker')return null;
   // Explicit provisional calibration: Chess.com bot labels are NOT human Elo ratings.
   // Deliberate classic moves make novice opponents less relentlessly tactical.
-  const profile={
-    beast:{skill:0,ms:100,classicChance:.36,classicLevel:1},
-    merman:{skill:1,ms:140,classicChance:.17,classicLevel:2},
-    triklops:{skill:4,ms:200,classicChance:.05,classicLevel:3},
-    evillyn:{skill:8,ms:250,classicChance:0,classicLevel:4},
-    skeletor:{skill:13,ms:360,classicChance:0,classicLevel:5},
-    trapjaw:{skill:6,ms:220,classicChance:.05,classicLevel:3},
-    stinkor:{skill:7,ms:230,classicChance:.03,classicLevel:4},
-    scareglow:{skill:10,ms:280,classicChance:0,classicLevel:4}
-  }[id]||{skill:Math.min(15,Math.max(0,level*3)),ms:200,classicChance:0,classicLevel:Math.min(5,level)};
+  const profile=BOT_STOCKFISH_PROFILES[id]||{skill:Math.min(15,Math.max(0,level*3)),ms:200,classicChance:0,classicLevel:Math.min(5,level)};
   // Initialize the worker even if this move uses a Classic-style lapse.
   const ready=await sfStart();
   if(!ready)return null;
@@ -1875,11 +2038,17 @@ function takeback(){
 function claimedDraw(){
  const g=STATE.game,stat=C.status(g.h);if(stat.claim)endGame('draw',stat.claim);else toast('A draw cannot be claimed here.');
 }
-function route(screen){audioNavigationEpoch++;stopCustomClips();stopHomeMusic();cancelTwoBadPreview();clearTimeout(botTimer);clearSpeechQueue();gameToken++;STATE.thinking=false;STATE.trapjawFx=null;STATE.screen=screen;STATE.pending=null;STATE.selected=-1;persist();render();soundForScreen(screen);}
+function route(screen){if(CAL.running&&screen!=='calibration'){toast('Stop the calibration tournament before leaving the lab.');return;}audioNavigationEpoch++;stopCustomClips();stopHomeMusic();cancelTwoBadPreview();clearTimeout(botTimer);clearSpeechQueue();gameToken++;STATE.thinking=false;STATE.trapjawFx=null;STATE.screen=screen;STATE.pending=null;STATE.selected=-1;persist();render();soundForScreen(screen);}
 function perform(action,el){switch(action){
  case 'home':route('home');break;
  case 'records':route('records');break;
  case 'settings':route('settings');break;
+ case 'calibration':if(CAL.running)return;route('calibration');break;
+ case 'cal-start':startCalibration();break;
+ case 'cal-stop':stopCalibration();break;
+ case 'cal-clear':clearCalibration();break;
+ case 'cal-export-csv':exportCalibrationCSV();break;
+ case 'cal-export-pgn':exportCalibrationPGN();break;
  case 'choose':route('choose');break;
  case 'resume':if(!STATE.game)return toast('No game to resume.');if(!unlockedBot(BOTS[STATE.game.bot])){toast('Reach the Elo milestone to unlock this warrior.');break;}audioNavigationEpoch++;stopCustomClips();stopHomeMusic();STATE.screen=STATE.game.result?'results':'game';render();queueBot();break;
  case 'start':if(!unlockedBot(BOTS[STATE.bot])){toast('Reach the Elo milestone to unlock this warrior.');break;}startGame();break;
@@ -1935,7 +2104,12 @@ $.addEventListener('click',event=>{if(Date.now()<suppressBoardClickUntil&&event.
 $.addEventListener('click',event=>{const el=event.target.closest('[data-action]');if(!el)return;event.preventDefault();perform(el.dataset.action,el);});
 $.addEventListener('change',async event=>{
  const el=event.target;
- if(el.id==='import-progress-file'){
+   if(['cal-side-a','cal-side-b','cal-games'].includes(el.id)){
+    if(CAL.running)return;
+    CAL.config[el.id==='cal-side-a'?'a':el.id==='cal-side-b'?'b':'games']=el.id==='cal-games'?Number(el.value):el.value;
+    saveCalibration();render();return;
+  }
+if(el.id==='import-progress-file'){
   const file=el.files?.[0];if(!file)return;
   try{
    if(file.size>5*1024*1024)throw Error('Backup is too large.');
