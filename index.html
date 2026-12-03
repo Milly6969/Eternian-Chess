@@ -952,9 +952,12 @@ function initialElo(stored){const e=stored&&typeof stored==='object'?stored:{};
  // Upgrade old 775/800 milestones by rating threshold, not the older character assignment.
  scareglow775Achieved:e.scareglow775Achieved===true||e.trapjaw775Achieved===true||rating>=775,
  trapjaw800Achieved:e.trapjaw800Achieved===true||e.scareglow800Achieved===true||rating>=800,
- source:e.source||'provided',checkedAt:Number(e.checkedAt)||0,status:e.status==='online'?'online':'offline',error:''};}
+ enforceRatingLocks:e.enforceRatingLocks===true,source:e.source||'provided',checkedAt:Number(e.checkedAt)||0,status:e.status==='online'?'online':'offline',error:''};}
 function nextMilestone(){if(!STATE.elo.faker750Achieved)return 750;if(!STATE.elo.scareglow775Achieved)return 775;if(!STATE.elo.trapjaw800Achieved)return 800;const high=Math.max(800,STATE.elo.highestRating);return 800+ELO_STEP_AFTER_750*(Math.floor((high-800)/ELO_STEP_AFTER_750)+1);}
 function unlockedBot(b){
+ // After the RELOCK command, every Elo-gated enemy follows earned Elo,
+ // including characters that were temporarily made permanent/test-unlocked.
+ if(STATE.elo.enforceRatingLocks===true&&b.eloUnlock)return STATE.elo.highestRating>=b.eloUnlock;
  if(b.id==='faker')return STATE.elo.faker750Achieved===true;
  if(b.id==='trapjaw')return !!b.testBot||STATE.elo.trapjaw800Achieved===true;
  if(b.id==='scareglow')return !!b.testBot||STATE.elo.scareglow775Achieved===true;
@@ -967,6 +970,29 @@ function shownBots(){const next=nextMilestone();
  const visible=BOTS.map((b,i)=>({b,i})).filter(({b})=>b.id!=='mystery750'&&b.id!=='mystery800'&&(!b.eloUnlock||b.id==='faker'||unlockedBot(b)||b.eloUnlock===next||(b.id==='scareglow'&&STATE.elo.faker750Achieved)||(b.id==='trapjaw'&&STATE.elo.scareglow775Achieved)));
  return [...visible.filter(({b})=>!b.eloUnlock),...visible.filter(({b})=>b.eloUnlock).sort((a,b)=>a.b.eloUnlock-b.b.eloUnlock)];}
 function eloDisplaySource(){return STATE.elo.source==='chesscom'?'Chess.com synced ('+STATE.elo.timeControl+')':STATE.elo.source==='manual'?'Manual rating ('+STATE.elo.timeControl+')':'Starting rating (not yet verified)';}
+// Secret command for Settings > Enter rating manually.  Revoke preview
+// milestones but preserve the current rating, all battle records, rewards,
+// and legitimate unlocks at or below that rating.  Subsequent new rating
+// milestones unlock normally again.
+function relockBotsAboveCurrentRating(){
+ const r=Math.max(0,Math.floor(Number(STATE.elo.rating)||0));
+ const before=BOTS.filter(b=>b.eloUnlock&&unlockedBot(b)&&b.eloUnlock>r).length;
+ STATE.elo.highestRating=r;
+ STATE.elo.faker750Achieved=r>=750;
+ STATE.elo.scareglow775Achieved=r>=775;
+ STATE.elo.trapjaw800Achieved=r>=800;
+ STATE.elo.enforceRatingLocks=true;
+ if(!BOTS[STATE.bot]||!unlockedBot(BOTS[STATE.bot])){
+  const replacement=BOTS.findIndex(b=>b.id==='merman'&&unlockedBot(b));
+  STATE.bot=replacement>=0?replacement:BOTS.findIndex(b=>unlockedBot(b));
+ }
+ // Do not allow a battle against a now-locked preview enemy to resume.
+ if(STATE.game&&BOTS[STATE.game.bot]&&!unlockedBot(BOTS[STATE.game.bot])){
+  STATE.game=null;STATE.reviewPly=null;
+ }
+ persist();render();
+ toast('Elo locks restored at '+r+'. '+before+' preview unlock(s) re-locked.');
+}
 function setEloRating(rating,source){const n=Number(rating);if(!Number.isFinite(n)||n<0||n>3500)return false;
  const value=Math.floor(n), oldNext=nextMilestone();STATE.elo.rating=value;STATE.elo.highestRating=Math.max(STATE.elo.highestRating,value);if(value>=750)STATE.elo.faker750Achieved=true;if(value>=775)STATE.elo.scareglow775Achieved=true;if(value>=800)STATE.elo.trapjaw800Achieved=true;STATE.elo.source=source;STATE.elo.status=source==='chesscom'?'online':'manual';STATE.elo.checkedAt=Date.now();STATE.elo.error='';
  persist();if(['home','records','choose','settings'].includes(STATE.screen))render();
@@ -2228,8 +2254,13 @@ function perform(action,el){switch(action){
  case 'refresh-rating':refreshChessRating(true);break;
  case 'manual-rating':{
   const raw=prompt('Chess.com '+STATE.elo.timeControl+' rating (manual fallback):',String(STATE.elo.rating));
-  if(raw===null)break;const num=Number(raw.trim());
-  if(!Number.isSafeInteger(num)||num<0||num>3500){toast('Enter a whole-number rating between 0 and 3500.');break;}
+  if(raw===null)break;
+  if(raw.trim().toUpperCase()==='RELOCK'){
+   if(confirm('Re-lock all Elo-gated warriors above the current '+STATE.elo.rating+' Elo? This keeps the current rating, records, points and orb, but resets preview unlock milestones.'))relockBotsAboveCurrentRating();
+   break;
+  }
+  const num=Number(raw.trim());
+  if(!Number.isSafeInteger(num)||num<0||num>3500){toast('Enter a whole-number rating (0–3500), or the code RELOCK.');break;}
   setEloRating(num,'manual');break;
  }
  default:break;
