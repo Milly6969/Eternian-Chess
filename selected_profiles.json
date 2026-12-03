@@ -1,0 +1,26 @@
+{
+  "merman": {
+    "skill": 1,
+    "ms": 140,
+    "classicChance": 0.17,
+    "classicLevel": 2
+  },
+  "triklops": {
+    "skill": 2,
+    "ms": 140,
+    "classicChance": 0.17,
+    "classicLevel": 2
+  },
+  "evillyn": {
+    "skill": 3,
+    "ms": 155,
+    "classicChance": 0.16,
+    "classicLevel": 2
+  },
+  "skeletor": {
+    "skill": 3,
+    "ms": 155,
+    "classicChance": 0.1,
+    "classicLevel": 2
+  }
+}

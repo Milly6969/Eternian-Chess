@@ -1,41 +1,28 @@
-ETERNIAN CHESS — GitHub Pages PWA (public-source-safe)
+Eternian Chess — Experimental Gentler Difficulty Ladder (2026-12-01)
 
-CONTENTS
-  index.html          Complete game including its embedded artwork
-  manifest.webmanifest and assets/icons    PWA installation assets
-  sw.js               Cache for offline play
+The file `index.html` is based on your latest Calibration Lab build, retaining the existing artwork, analysis arrows, PWA setup, sound, character dialogue, unlocks and saved-record structure.
 
-HOSTING
-1. Upload the CONTENTS of this folder to the ROOT of a GitHub repository.
-2. In GitHub Settings > Pages, select Deploy from a branch, main, / (root).
-3. Open your GitHub Pages URL (HTTPS) on Android Chrome; use 'Install app' / 'Add to Home screen'.
-4. A service worker caches the app for later offline play; visit once online first.
+Only Tri-Klops, Evil-Lyn and Skeletor were changed, as described in calibration_report.md. Mer-Man stays unmodified.
 
-PRIVATE SETTINGS
-* Open Settings > Player profile to type the player name. It will appear on the game board.
-* Open Settings > Chess accounts to type a Chess.com username and/or a Lichess username.
-* Only Chess.com rapid/blitz/bullet/daily rating syncing is currently implemented.
-* Lichess username is saved locally for future use; it doesn't affect bot unlocks yet.
-* NO player username, score history, or personal starting Elo rating is embedded in these public files.
-* Username and progress are saved in the browser's local storage, per app origin/device.
-* Chess.com username is sent to Chess.com only to obtain the public rating when you request sync/refresh.
+INSTALL IN GITHUB DESKTOP
+1. Make a backup copy of the current index.html in your Eternian-Chess repository.
+2. Extract the ZIP, then copy index.html into the root of that repository.
+3. Keep the existing stockfish folder or copy in the bundled stockfish folder; do not delete any other assets.
+4. Commit your changes in GitHub Desktop and Push origin. Refresh the installed PWA if the old version is cached.
 
-PROGRESS MIGRATION
-Moving from an old local HTML file or a different domain to the new GitHub Pages PWA
-DOES NOT automatically carry over browser storage.
-On the old app, open Records > Save progress backup (if supported) or
-Settings > Download progress backup, then on the new app open
-Settings > Import progress backup and select the JSON file.
-The app supports old version-1 progress backups and new version-2 backups.
-Only new backups include an unfinished game position. Existing uploaded sound files are not included.
-Keep backups private: they can contain player-entered names, ratings and records.
+CAUTION: The settings are candidates based on automated tests; they are not verified absolute human or Chess.com bot Elo. Adjacent win percentages change with opening, phone speed and randomness.
 
-UNLOCK RULES
-750 Chess.com Elo: first secret warrior. 775 and 800: next secret warriors.
-These thresholds and existing saved achievements have not been changed.
-A fresh install begins with a neutral 700 Elo baseline and no Chess.com account linked.
-If you import existing progress, all earned Elo milestones are preserved.
+IMPORTANT: Trap Jaw, Stinkor and Scare Glow retain their old stronger Stockfish profiles and may now be harder than Skeletor; their special powers are not included in these tests. No character powers, unlock records or points were measured in tournaments.
 
-UPDATES
-Replacing files in GitHub Pages will deliver an updated version on refresh
-(network-first for main page). If offline, the last cached version still runs.
+The Stockfish files are provided in accordance with GPLv3: https://github.com/nmrugg/stockfish.js; https://github.com/official-stockfish/Stockfish. The bundled JS header states copyright/license.
+
+STOCKFISH HINT UPDATE (1 December 2026)
+- Sorceress hints use Stockfish 19 Lite, Skill Level 20, 900 ms per hint; never Classic AI.
+- First hint identifies the piece; second reveals the best move and arrow.
+- If Stockfish cannot load, hint displays an error instead of silently falling back.
+- All bot playing-strength profiles remain unchanged from Gentler Ladder Trial.
+- Deployment: keep the stockfish directory beside index.html on GitHub Pages.
+
+
+LANGSCHWERT-INSPIRED PIECE ANIMATIONS
+Smooth 540ms lift-and-glide for normal moves, captures, castling and promotions, plus a brief landing motion. Respects reduced-motion setting. All characters, calibrated bot settings, custom piece sets, Stockfish hints and saved progress logic are retained. No import/reset is required for existing progress.

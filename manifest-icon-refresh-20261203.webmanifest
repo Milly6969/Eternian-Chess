@@ -1,0 +1,31 @@
+{
+  "name": "Eternian Chess",
+  "short_name": "Eternian Chess",
+  "description": "He-Man vs Skeletor chess",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1627",
+  "theme_color": "#0d1627",
+  "icons": [
+    {
+      "src": "./assets/icon-192-refresh-20261203.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512-refresh-20261203.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512-maskable-refresh-20261203.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/Eternian-Chess/?icon_refresh=20261203"
+}
